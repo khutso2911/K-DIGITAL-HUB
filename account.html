@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Account | K Digital Hub</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Montserrat:wght@700;800&display=swap">
+<style>
+:root{--g:#0b5e34;--g2:#16a765;--gold:#d4af37;--ink:#08120e;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:var(--ink);font-family:Inter,Arial,sans-serif}
+header{background:white;border-bottom:1px solid #e5ece8;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
+.brand{font:800 1.1rem Montserrat;color:var(--g)}.brand span{color:var(--gold)}
+main{width:min(950px,92%);margin:42px auto}.panel{background:#fff;border:1px solid #e5ece8;border-radius:18px;padding:26px;box-shadow:0 14px 40px #08120e0b}
+h1{font:800 1.8rem Montserrat;color:var(--g);margin-top:0}.muted{color:var(--muted)}
+button,a.btn{border:0;border-radius:10px;background:var(--g);color:white;padding:11px 16px;font-weight:700;cursor:pointer;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:22px 0}
+.stat{background:#f2f7f4;border-radius:12px;padding:18px}.stat b{display:block;font-size:1.6rem;color:var(--g)}
+</style></head><body>
+<header><div class="brand">K Digital <span>Hub</span></div><button id="logout">Log out</button></header>
+<main><div class="panel"><h1>My account</h1><p id="welcome" class="muted">Loading your account…</p>
+<div class="grid"><div class="stat"><span class="muted">Account status</span><b id="status">—</b></div><div class="stat"><span class="muted">Last sign-in</span><b id="lastLogin" style="font-size:1rem">—</b></div></div>
+<p class="muted">Your account is protected. Contact K Digital Hub if you need help with your account.</p><a class="btn" href="index.html">Return to website</a></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js"></script>
+<script>
+(async()=>{
+ const client=window.supabase.createClient(window.KDH_SUPABASE_URL,window.KDH_SUPABASE_ANON_KEY);
+ const {data:{user}}=await client.auth.getUser();
+ if(!user){location.href="index.html";return}
+ document.getElementById("welcome").textContent="Signed in as "+(user.email||user.phone||"K Digital Hub member");
+ document.getElementById("status").textContent="Active";
+ document.getElementById("lastLogin").textContent=new Date().toLocaleString();
+ const beat=()=>client.rpc("kdh_heartbeat");
+ await beat(); setInterval(beat,60000);
+ document.getElementById("logout").onclick=async()=>{await client.auth.signOut();location.href="index.html"};
+})();
+</script></body></html>

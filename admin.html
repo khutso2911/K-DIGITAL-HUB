@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard | K Digital Hub</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Montserrat:wght@700;800&display=swap">
+<style>
+:root{--g:#0b5e34;--g2:#16a765;--gold:#d4af37;--ink:#08120e;--muted:#64748b;--line:#e5ece8}
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:var(--ink);font-family:Inter,Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 4%;display:flex;justify-content:space-between;align-items:center}
+.brand{font:800 1.1rem Montserrat;color:var(--g)}.brand span{color:var(--gold)}
+main{width:min(1200px,94%);margin:30px auto}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 12px 35px #08120e08}
+h1,h2{font-family:Montserrat;color:var(--g)}h1{margin:0 0 6px;font-size:1.65rem}h2{font-size:1.05rem}
+.muted{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.stat{padding:18px;background:#f2f7f4;border-radius:12px}.stat span{display:block;color:var(--muted);font-size:.85rem}.stat b{font-size:1.8rem;color:var(--g)}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.chart{display:flex;align-items:end;gap:10px;height:190px;padding:15px 0 0}
+.barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:end}.bar{width:70%;min-height:3px;background:linear-gradient(var(--g2),var(--g));border-radius:6px 6px 0 0}.barlabel{font-size:.7rem;color:var(--muted)}.barvalue{font-size:.72rem;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:.87rem}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+.tablewrap{overflow:auto}.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#e5f6eb;color:#087443;font-size:.75rem;font-weight:700}.pill.off{background:#f1f3f2;color:#66736c}
+input{padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;width:min(320px,100%)}button{border:0;background:var(--g);color:white;padding:10px 15px;border-radius:9px;font-weight:700;cursor:pointer}
+#loginBox{max-width:420px;margin:70px auto}#dashboard{display:none}.error{color:#b42318}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}@media(max-width:440px){.stats{grid-template-columns:1fr 1fr}.stat b{font-size:1.4rem}}
+</style></head><body>
+<header><div class="brand">K Digital <span>Hub</span> · Admin</div><button id="logout" style="display:none">Log out</button></header>
+<main>
+<section id="loginBox" class="panel"><h1>Administrator sign in</h1><p class="muted">This area is restricted to authorised K Digital Hub administrators.</p>
+<form id="adminLogin"><p><input id="adminEmail" type="email" placeholder="Administrator email" required></p><p><input id="adminPassword" type="password" placeholder="Password" required></p><button>Sign in securely</button><p id="loginError" class="error"></p></form></section>
+<section id="dashboard">
+<h1>Admin dashboard</h1><p class="muted">Account registrations, sign-in activity and current sessions.</p>
+<div class="stats">
+<div class="stat"><span>Total registered users</span><b id="totalUsers">—</b></div>
+<div class="stat"><span>Phone-verified users</span><b id="verifiedUsers">—</b></div>
+<div class="stat"><span>Active in last 5 minutes</span><b id="activeUsers">—</b></div>
+<div class="stat"><span>Logins today</span><b id="todayLogins">—</b></div>
+</div>
+<div class="grid">
+<div class="panel"><h2>Daily logins · Last 7 days</h2><div id="loginChart" class="chart"></div><p class="muted" style="font-size:.78rem">Counts are based on recorded successful sign-ins.</p></div>
+<div class="panel"><h2>Activity summary</h2><p>Currently active users are accounts with a recent heartbeat in the last five minutes.</p><p id="updatedAt" class="muted">—</p><button id="refresh">Refresh dashboard</button><p id="dashError" class="error"></p></div>
+</div>
+<div class="panel" style="margin-top:16px"><h2>Registered users</h2><div class="toolbar"><input id="searchUsers" placeholder="Search name, email or phone"><button id="exportCsv">Export CSV</button></div>
+<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Phone verified</th><th>Registered</th><th>Last login</th><th>Last seen</th><th>Presence</th></tr></thead><tbody id="usersBody"><tr><td colspan="8">Loading…</td></tr></tbody></table></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js"></script>
+<script>
+const client=window.supabase.createClient(window.KDH_SUPABASE_URL,window.KDH_SUPABASE_ANON_KEY);
+let allUsers=[];
+const $=id=>document.getElementById(id);
+function fmt(v){return v?new Date(v).toLocaleString():"—"}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function checkAdmin(){
+ const {data:{user}}=await client.auth.getUser();
+ if(!user)return false;
+ const {data,error}=await client.rpc("kdh_is_admin");
+ return !error && data===true;
+}
+$("adminLogin").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginError").textContent="";
+ const {error}=await client.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});
+ if(error){$("loginError").textContent=error.message;return}
+ await client.rpc("kdh_record_login");
+ if(!(await checkAdmin())){await client.auth.signOut();$("loginError").textContent="This account does not have administrator access.";return}
+ await openDashboard();
+});
+async function openDashboard(){
+ $("loginBox").style.display="none";$("dashboard").style.display="block";$("logout").style.display="inline-block";
+ await client.rpc("kdh_heartbeat");
+ setInterval(()=>client.rpc("kdh_heartbeat"),60000);
+ await refreshDashboard();
+ setInterval(refreshDashboard,60000);
+}
+async function refreshDashboard(){
+ $("dashError").textContent="";
+ const {data:ok,error:authError}=await client.rpc("kdh_is_admin");
+ if(authError||!ok){$("dashError").textContent="Administrator permission could not be confirmed.";return}
+ const [{data:users,error:uErr},{data:daily,error:dErr},{data:counts,error:cErr}]=await Promise.all([
+  client.from("kdh_admin_users").select("*").order("created_at",{ascending:false}),
+  client.from("kdh_admin_daily_logins").select("*").order("login_day",{ascending:false}).limit(7),
+  client.rpc("kdh_admin_counts")
+ ]);
+ if(uErr||dErr||cErr){$("dashError").textContent=(uErr||dErr||cErr).message;return}
+ allUsers=users||[];
+ $("totalUsers").textContent=counts.total_users??0;
+ $("verifiedUsers").textContent=counts.verified_users??0;
+ $("activeUsers").textContent=counts.active_users??0;
+ $("todayLogins").textContent=counts.today_logins??0;
+ renderUsers();renderChart(daily||[]);
+ $("updatedAt").textContent="Last refreshed: "+new Date().toLocaleString();
+}
+function renderChart(rows){
+ const map=new Map(rows.map(r=>[r.login_day,Number(r.login_count)]));
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().slice(0,10))}
+ const max=Math.max(1,...days.map(d=>map.get(d)||0));
+ $("loginChart").innerHTML=days.map(d=>{const n=map.get(d)||0;return `<div class="barcol"><span class="barvalue">${n}</span><div class="bar" style="height:${Math.max(3,n/max*125)}px"></div><span class="barlabel">${new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})}</span></div>`}).join("");
+}
+function renderUsers(){
+ const q=$("searchUsers").value.toLowerCase();
+ const rows=allUsers.filter(u=>[u.full_name,u.email,u.phone].some(v=>String(v||"").toLowerCase().includes(q)));
+ $("usersBody").innerHTML=rows.map(u=>{
+  const active=u.last_seen_at && Date.now()-new Date(u.last_seen_at).getTime()<5*60*1000;
+  return `<tr><td>${escapeHtml(u.full_name)}</td><td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.phone)}</td><td>${u.phone_confirmed_at?"Yes":"No"}</td><td>${fmt(u.created_at)}</td><td>${fmt(u.last_login_at)}</td><td>${fmt(u.last_seen_at)}</td><td><span class="pill ${active?"":"off"}">${active?"Active":"Offline"}</span></td></tr>`;
+ }).join("")||'<tr><td colspan="8">No matching users.</td></tr>';
+}
+$("searchUsers").addEventListener("input",renderUsers);
+$("refresh").addEventListener("click",refreshDashboard);
+$("logout").addEventListener("click",async()=>{await client.auth.signOut();location.reload()});
+$("exportCsv").addEventListener("click",()=>{
+ const cols=["full_name","email","phone","phone_confirmed_at","created_at","last_login_at","last_seen_at"];
+ const lines=[cols.join(","),...allUsers.map(u=>cols.map(k=>'"'+String(u[k]??"").replace(/"/g,'""')+'"').join(","))];
+ const blob=new Blob([lines.join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kdh-users.csv";a.click();URL.revokeObjectURL(a.href);
+});
+(async()=>{const {data:{user}}=await client.auth.getUser();if(user&&await checkAdmin())await openDashboard()})();
+</script></body></html>

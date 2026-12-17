@@ -135,6 +135,33 @@ footer strong{color:white}
  .socials{margin-top:18px}
 }
 </style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
+<style>
+/* K Digital Hub account addition — original site styles remain intact */
+.account-modal{position:fixed;inset:0;z-index:3000;background:rgba(4,16,10,.72);display:none;align-items:center;justify-content:center;padding:18px}
+.account-modal.open{display:flex}
+.account-panel{background:#fff;color:#08120e;width:min(520px,100%);max-height:92vh;overflow:auto;border-radius:20px;padding:28px;box-shadow:0 25px 90px #0005;position:relative}
+.account-close{position:absolute;right:18px;top:14px;border:0;background:#f1f5f3;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:20px}
+.account-panel h2{font-family:Montserrat,sans-serif;color:var(--green);font-size:1.45rem;margin:4px 42px 8px 0}
+.account-panel .account-sub{color:#64748b;font-size:.9rem;margin-bottom:18px}
+.account-panel label{display:block;font-size:.86rem;font-weight:700;margin:12px 0 6px}
+.account-panel input{width:100%;border:1px solid #dce5df;border-radius:10px;padding:12px;font:inherit}
+.account-panel .iti{width:100%}
+.account-panel .btn{width:100%;margin-top:16px}
+.account-tabs{display:flex;gap:8px;margin:15px 0}
+.account-tabs button{flex:1;border:1px solid #dce5df;background:#f5f8f6;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+.account-tabs button.active{background:#e7f5ec;border-color:var(--green);color:var(--green)}
+.account-note{font-size:.83rem;color:#64748b;margin-top:12px;line-height:1.5}
+.account-error{color:#b42318;font-size:.86rem;margin-top:10px;min-height:1.2em}
+.account-success{color:#087443;font-size:.86rem;margin-top:10px;min-height:1.2em}
+.account-hidden{display:none!important}
+#accountOpen{color:var(--green);font-weight:800}
+@media(max-width:760px){.account-panel{padding:22px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+
 </head>
 
 <body>
@@ -148,6 +175,7 @@ footer strong{color:white}
         <li><a href="#work">Our Work</a></li>
         <li><a href="#live">Live Updates</a></li>
         <li><a href="#contact">Contact</a></li>
+        <li><a href="#" id="accountOpen">Account</a></li>
       </ul>
     </nav>
     <button class="menu" id="menu" aria-label="Open menu">☰</button>
@@ -245,10 +273,10 @@ footer strong{color:white}
   <div class="container">
     <div class="section-head"><div><div class="eyebrow">Our process</div><h2>Simple. Clear. Professional.</h2></div></div>
     <div class="process-grid">
-      <div class="step"><b>01  DISCOVER</b><h3 style="margin:10px 0">Understand</h3><p>We discuss your idea, audience, goals and requirements.</p></div>
-      <div class="step"><b>02  PLAN</b><h3 style="margin:10px 0">Structure</h3><p>We decide the content, visual direction, features and project scope.</p></div>
-      <div class="step"><b>03  CREATE</b><h3 style="margin:10px 0">Build</h3><p>Design and development turn the concept into a polished product.</p></div>
-      <div class="step"><b>04  LAUNCH</b><h3 style="margin:10px 0">Deliver</h3><p>We review the final work, make refinements and prepare it for launch.</p></div>
+      <div class="step"><b>01 — DISCOVER</b><h3 style="margin:10px 0">Understand</h3><p>We discuss your idea, audience, goals and requirements.</p></div>
+      <div class="step"><b>02 — PLAN</b><h3 style="margin:10px 0">Structure</h3><p>We decide the content, visual direction, features and project scope.</p></div>
+      <div class="step"><b>03 — CREATE</b><h3 style="margin:10px 0">Build</h3><p>Design and development turn the concept into a polished product.</p></div>
+      <div class="step"><b>04 — LAUNCH</b><h3 style="margin:10px 0">Deliver</h3><p>We review the final work, make refinements and prepare it for launch.</p></div>
     </div>
   </div>
 </section>
@@ -332,6 +360,41 @@ footer strong{color:white}
 </footer>
 
 <a class="whatsapp" href="https://wa.me/27752007054" target="_blank" aria-label="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+
+<div class="account-modal" id="accountModal" aria-hidden="true">
+  <div class="account-panel" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <button class="account-close" id="accountClose" aria-label="Close">×</button>
+    <h2 id="accountTitle">Your K Digital Hub account</h2>
+    <p class="account-sub">Create an account or sign in to continue.</p>
+    <div class="account-tabs">
+      <button type="button" id="signupTab" class="active">Create account</button>
+      <button type="button" id="loginTab">Log in</button>
+    </div>
+    <form id="signupForm">
+      <label for="signupName">Full name</label><input id="signupName" autocomplete="name" required>
+      <label for="signupEmail">Email address</label><input id="signupEmail" type="email" autocomplete="email" required>
+      <label for="signupPhone">Phone number</label><input id="signupPhone" type="tel" autocomplete="tel" required>
+      <label for="signupPassword">Password</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required>
+      <button class="btn" type="submit">Send SMS verification code</button>
+    </form>
+    <form id="otpForm" class="account-hidden">
+      <p class="account-note" id="otpMessage">Enter the verification code sent to your phone.</p>
+      <label for="signupOtp">SMS verification code</label><input id="signupOtp" inputmode="numeric" autocomplete="one-time-code" required>
+      <button class="btn" type="submit">Verify phone number</button>
+    </form>
+    <form id="loginForm" class="account-hidden">
+      <label for="loginIdentifier">Email address or phone number</label>
+      <input id="loginIdentifier" autocomplete="username" required placeholder="Email or international number">
+      <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Log in</button>
+      <button type="button" id="forgotPassword" class="account-note" style="border:0;background:none;color:var(--green);cursor:pointer;padding:12px 0">Forgot password?</button>
+    </form>
+    <div class="account-error" id="accountError" role="alert"></div>
+    <div class="account-success" id="accountSuccess" role="status"></div>
+    <p class="account-note">Phone verification uses an SMS provider configured in your Supabase project. Standard SMS charges may apply.</p>
+  </div>
+</div>
+
 <div class="toast" id="toast">Message prepared — opening WhatsApp…</div>
 
 <script>
@@ -372,7 +435,7 @@ document.getElementById('contactForm').addEventListener('submit', async function
   try {
 
     const response = await fetch(
-      'https://formsubmit.co/ajax/khutsopietsemenya@gmail.com',
+      'https://formsubmit.co/ajax/YOUR-EMAIL@example.com',
       {
         method: 'POST',
         headers: {
@@ -413,6 +476,9 @@ document.getElementById('contactForm').addEventListener('submit', async function
   }
 
 });
+
 </script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
 </body>
 </html>
